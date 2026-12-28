@@ -238,13 +238,14 @@ async def test_config_and_options_flow(hass):
     assert entry.options["trackers"] == trackers
 
 
-async def test_room_without_coordinates_does_not_borrow_another_floor(hass, freezer):
+@pytest.mark.parametrize("other_floor", ["lower", "upper"])
+async def test_room_without_coordinates_does_not_borrow_another_room(hass, freezer, other_floor):
     await _setup_legacy(hass)
     zones = hass.data[DOMAIN]["map"].zones
     zones["A"] = {"floor": "lower", "polygon": [[0, 0], [10, 0], [10, 10], [0, 10]]}
     zones["B"] = {"floor": "lower", "polygon": [[10, 0], [20, 0], [20, 10], [10, 10]]}
     await _call(hass, "save_vertex", {
-        "room": "C", "vertex_id": "v", "floor": "upper", "x": 15, "y": 5,
+        "room": "C", "vertex_id": "v", "floor": other_floor, "x": 15, "y": 5,
         "distances": {CUC: 2, SAL: 4},
     })
     await _call(hass, "save_vertex", {

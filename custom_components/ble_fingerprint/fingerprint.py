@@ -127,7 +127,8 @@ def estimate_position(
 
     La stanza è scelta con un voto pesato (peso = 1 / scarto) tra i top_k; le
     coordinate sono espresse in pixel della singola planimetria. Solo i
-    vertici sul piano della stanza vincente partecipano alla media (IDW).
+    vertici sul piano della stanza vincente partecipano alla media (IDW),
+    e almeno uno deve fornire coordinate per la stanza vincente.
     """
     if not scored:
         return None
@@ -144,20 +145,22 @@ def estimate_position(
     floors = floors or {}
     winner = next(v for v in top if v.room == best_room)
     floor = floors.get(best_room, winner.floor)
+    has_room_coords = False
     sum_weights = sum_x = sum_y = 0.0
     for vertex, weight in zip(top, weights):
         source = vertex.floor if vertex.floor is not None else floors.get(vertex.room)
         if source != floor or vertex.x is None or vertex.y is None:
             continue
+        if vertex.room == best_room:
+            has_room_coords = True
         sum_weights += weight
         sum_x += vertex.x * weight
         sum_y += vertex.y * weight
 
-
     return Estimate(
         room=best_room,
-        x=round(sum_x / sum_weights, 2) if sum_weights > 0 else None,
-        y=round(sum_y / sum_weights, 2) if sum_weights > 0 else None,
+        x=round(sum_x / sum_weights, 2) if has_room_coords else None,
+        y=round(sum_y / sum_weights, 2) if has_room_coords else None,
         score=round(top[0].dist, 2),
     )
 
